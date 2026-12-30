@@ -17,7 +17,8 @@ export default function RunnerView() {
 
   useEffect(() => {
     const load = () => {
-      const q = new URLSearchParams(location.hash.slice(1));
+      const hash = window.location.hash.replace(/^#/, '');
+      const q = new URLSearchParams(hash);
       setCopied('Copy link');
       setPassword('');
       setExpired(false);
@@ -26,7 +27,7 @@ export default function RunnerView() {
         const raw = q.get('p');
         if (locked) setState({ locked });
         else if (raw) setState({ payload: decode(raw) });
-        else throw new Error('This link has no app in it.');
+        else setState({ error: 'This link has no app in it.' });
       } catch (e) {
         setState({ error: message(e) });
       }
@@ -49,13 +50,13 @@ export default function RunnerView() {
     e.preventDefault();
     const { locked } = state;
     if (!locked) return;
-    const hash = location.hash;
+    const hash = window.location.hash;
     setBusy(true);
     try {
       const payload = decode(await decrypt(locked, password));
-      if (location.hash === hash) setState({ payload });
+      if (window.location.hash === hash) setState({ payload });
     } catch (err) {
-      if (location.hash === hash) setState({ locked, error: message(err) });
+      if (window.location.hash === hash) setState({ locked, error: message(err) });
     } finally {
       setBusy(false);
     }
@@ -76,7 +77,7 @@ export default function RunnerView() {
     </div>
   );
   const { payload } = state;
-  if (!payload) return <p>Opening…</p>;
+  if (!payload) return <p className="font-mono text-sm">Decrypting URL payload…</p>;
   if (expired || isExpired(payload)) return (
     <div role="alert" className="rounded-lg bg-ink p-8 text-center font-mono text-white">
       <p className="text-5xl" aria-hidden>💥</p>
@@ -89,7 +90,7 @@ export default function RunnerView() {
       <LivePreview payload={payload} />
       <div className="flex gap-3">
         <a className="btn" href={`/#edit=${encode(payload)}`}>Edit this</a>
-        <button className="btn" onClick={() => navigator.clipboard.writeText(location.href).then(() => setCopied('Link copied'), () => setCopied('Copy from the address bar'))}>{copied}</button>
+        <button className="btn" onClick={() => navigator.clipboard.writeText(window.location.href).then(() => setCopied('Link copied'), () => setCopied('Copy from the address bar'))}>{copied}</button>
       </div>
     </div>
   );
